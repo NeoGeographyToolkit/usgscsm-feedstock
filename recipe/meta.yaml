@@ -1,26 +1,25 @@
 {% set name = "usgscsm" %}
-{% set version = "2.0.2" %}
+{% set version = "2.1.0" %}
 
 package:
   name: {{ name|lower }}
   version: {{ version }}
 
-# ASP build: EXTERNAL_DEPS=ON. Source = DOI-USGS/usgscsm main @ 74fa08f (12
-# commits past the 2.0.2 tag), which has our merged work: #506 (J2000), #505
-# (KPLO ShadowCam distortion), #501 (binary model state). Uses conda
-# csm/eigen/nlohmann_json/proj (matching isis_dev), NOT the upstream recipe's
-# vendored internal deps. build.sh also patches out the vendored-spdlog install
-# so it does not clobber the env's conda spdlog.
+# ASP CaSSIS build: EXTERNAL_DEPS=ON. Source = oleg-alexandrov/usgscsm branch
+# fix-detector-summing-double @ 5bbba9c. Carries the CASSIS rational distortion
+# type (merged upstream as #512) which references ale::DistortionType::CASSIS,
+# the still-open "read detector summing as double, not int" fix (PR #523), and
+# the merged #519/#521 fixes. spdlog is fully removed on this branch (verified:
+# no include/spdlog, no CMakeLists/src refs), matching SpiceQL - so no vendored
+# spdlog install to suppress. Uses conda csm/eigen/nlohmann_json/proj matching
+# asp_deps (NOT the upstream recipe's vendored internal deps).
 source:
-  # ASP: OUR fork branch no_spdlog (spdlog fully removed, same as SpiceQL).
-  # Upstream DOI-USGS/usgscsm still uses spdlog, causing ABI mismatch crashes
-  # when libusgscsm.so and libAspCamera.so have different spdlog destructors.
   git_url: https://github.com/oleg-alexandrov/usgscsm.git
-  git_rev: 03d91844be580bb1c50d5d7c94b04673219d0bc9
+  git_rev: 5bbba9c5502667ae4bcdcf0dad8ac009631b70fd
 
 build:
-  number: 7          # glibc floor fix (re-add stdlib pin)
-  string: asp_7_{{ target_platform | replace("-", "_") }}
+  number: 0
+  string: cassis_0_{{ target_platform | replace("-", "_") }}
   skip: true  # [win]
 
 requirements:
@@ -30,21 +29,21 @@ requirements:
     - cmake >=3.10,<4.0.0
     - make
   host:
-    # EXTERNAL deps - conda packages matching isis_dev (find_package'd by the
-    # USGSCSM_EXTERNAL_DEPS=ON path). spdlog is NOT here: usgscsm always uses
-    # its vendored spdlog at build time; we only suppress INSTALLING it.
-    # ale: usgscsm DOES depend on ALE's C++ headers - Utilities.cpp uses
-    # ale::DistortionType::KPLOSHADOWCAM (added by ALE #709). Must be OUR ale
-    # (1.2.0=asp_0 has the enum; pin to our channel - listed first). This is
-    # the "pin usgscsm to our ale" Oleg called for.
-    - ale =1.2.0=asp*
-    - csm >=3.0.3,<3.0.4
+    # EXTERNAL deps - conda packages matching asp_deps (find_package'd by the
+    # USGSCSM_EXTERNAL_DEPS=ON path). spdlog is NOT here: this branch has spdlog
+    # fully removed, so there is nothing to link or install.
+    # ale: usgscsm DOES depend on ALE's C++ headers - Distortion.cpp has
+    # `case CASSIS:` referencing ale::DistortionType::CASSIS (added by the
+    # CaSSIS ale). Must be OUR CaSSIS ale (1.2.0=cassis_* has the enum); pin to
+    # our channel - listed first. This is the CaSSIS ale<->usgscsm coupling.
+    - ale =1.2.0=cassis*
+    - csm >=3.0.3,<3.0.4    # keep asp_deps csm 3.0.3.3 (upstream #520 bumped only environment.yml, no code dep)
     - eigen >=3,<4
     - nlohmann_json =3.11.2
     - proj >=9.7,<9.8   # match isis_dev 9.7.1 (unpinned pulled 9.8 -> run_export conflict)
     - sqlite  # [linux]
   run:
-    - ale =1.2.0=asp*
+    - ale =1.2.0=cassis*
     - csm >=3.0.3,<3.0.4
     - proj >=9.7,<9.8
     # no_spdlog fork: spdlog fully removed, no run dep needed

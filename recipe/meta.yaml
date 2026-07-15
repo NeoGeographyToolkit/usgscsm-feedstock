@@ -6,20 +6,22 @@ package:
   version: {{ version }}
 
 # ASP CaSSIS build: EXTERNAL_DEPS=ON. Source = oleg-alexandrov/usgscsm branch
-# fix-detector-summing-double @ 5bbba9c. Carries the CASSIS rational distortion
-# type (merged upstream as #512) which references ale::DistortionType::CASSIS,
-# the still-open "read detector summing as double, not int" fix (PR #523), and
-# the merged #519/#521 fixes. spdlog is fully removed on this branch (verified:
-# no include/spdlog, no CMakeLists/src refs), matching SpiceQL - so no vendored
-# spdlog install to suppress. Uses conda csm/eigen/nlohmann_json/proj matching
-# asp_deps (NOT the upstream recipe's vendored internal deps).
+# cassis_combined @ 7b1432c - the two still-open CaSSIS-adjacent PRs combined:
+# #525 (constructModelFromISD attempts the projected model only for projected
+# ISDs, so a frame/unprojected CaSSIS ISD no longer logs a misleading error on
+# every load - this ends the ERROR spam ASP tools produced per camera) plus #523
+# (read detector summing as double, not int). Also carries the CASSIS rational
+# distortion type (merged upstream as #512, references ale::DistortionType::CASSIS)
+# and the merged #519/#521 fixes. spdlog is fully removed on this branch, matching
+# SpiceQL - no vendored spdlog install to suppress. Uses conda csm/eigen/
+# nlohmann_json/proj matching asp_deps (NOT the upstream recipe's vendored deps).
 source:
   git_url: https://github.com/oleg-alexandrov/usgscsm.git
-  git_rev: 5bbba9c5502667ae4bcdcf0dad8ac009631b70fd
+  git_rev: 7b1432cd8574a2e93be19289e3fca70051c8abcc
 
 build:
-  number: 0
-  string: cassis_0_{{ target_platform | replace("-", "_") }}
+  number: 1
+  string: cassis_1_{{ target_platform | replace("-", "_") }}
   skip: true  # [win]
 
 requirements:

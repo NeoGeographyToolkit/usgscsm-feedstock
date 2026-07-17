@@ -17,11 +17,11 @@ package:
 # nlohmann_json/proj matching asp_deps (NOT the upstream recipe's vendored deps).
 source:
   git_url: https://github.com/oleg-alexandrov/usgscsm.git
-  git_rev: 7b1432cd8574a2e93be19289e3fca70051c8abcc
+  git_rev: e4a0e90fda45318b00d09859332b6bea307dda54  # usgscsm_cassis_integration: #526 own DistortionType + #523 detector summing
 
 build:
-  number: 1
-  string: cassis_1_{{ target_platform | replace("-", "_") }}
+  number: 2
+  string: cassis_2_{{ target_platform | replace("-", "_") }}
   skip: true  # [win]
 
 requirements:

@@ -5,23 +5,19 @@ package:
   name: {{ name|lower }}
   version: {{ version }}
 
-# ASP CaSSIS build: EXTERNAL_DEPS=ON. Source = oleg-alexandrov/usgscsm branch
-# cassis_combined @ 7b1432c - the two still-open CaSSIS-adjacent PRs combined:
-# #525 (constructModelFromISD attempts the projected model only for projected
-# ISDs, so a frame/unprojected CaSSIS ISD no longer logs a misleading error on
-# every load - this ends the ERROR spam ASP tools produced per camera) plus #523
-# (read detector summing as double, not int). Also carries the CASSIS rational
-# distortion type (merged upstream as #512, references ale::DistortionType::CASSIS)
-# and the merged #519/#521 fixes. spdlog is fully removed on this branch, matching
-# SpiceQL - no vendored spdlog install to suppress. Uses conda csm/eigen/
-# nlohmann_json/proj matching asp_deps (NOT the upstream recipe's vendored deps).
+# ASP 3.8.0 build: upstream DOI-USGS/usgscsm main @ 80056ab (2026-12-10, has the
+# PROJ fixes of PR 548), plus PR 547 (JUNOCAM distortion, not merged yet) as a patch.
+# The version stays 2.1.0, as the code reports. Built against our exact ale build
+# (USGSCSM_EXTERNAL_DEPS=ON links libale), so isis and usgscsm share one libale ABI.
 source:
-  git_url: https://github.com/oleg-alexandrov/usgscsm.git
-  git_rev: e4a0e90fda45318b00d09859332b6bea307dda54  # usgscsm_cassis_integration: #526 own DistortionType + #523 detector summing
+  git_url: https://github.com/DOI-USGS/usgscsm.git
+  git_rev: 80056ab8b6c0bf27d7f78c7e54e5acae489a3462
+  patches:
+    - patches/junocam_distortion_pr547.patch
 
 build:
-  number: 2
-  string: cassis_2_{{ target_platform | replace("-", "_") }}
+  number: 0
+  string: ngt3.8.0_{{ target_platform | replace("-", "_") }}_{{ PKG_BUILDNUM }}
   skip: true  # [win]
 
 requirements:
@@ -31,24 +27,16 @@ requirements:
     - cmake >=3.10,<4.0.0
     - make
   host:
-    # EXTERNAL deps - conda packages matching asp_deps (find_package'd by the
-    # USGSCSM_EXTERNAL_DEPS=ON path). spdlog is NOT here: this branch has spdlog
-    # fully removed, so there is nothing to link or install.
-    # ale: usgscsm DOES depend on ALE's C++ headers - Distortion.cpp has
-    # `case CASSIS:` referencing ale::DistortionType::CASSIS (added by the
-    # CaSSIS ale). Must be OUR CaSSIS ale (1.2.0=cassis_* has the enum); pin to
-    # our channel - listed first. This is the CaSSIS ale<->usgscsm coupling.
-    - ale =1.2.0=cassis*
-    - csm >=3.0.3,<3.0.4    # keep asp_deps csm 3.0.3.3 (upstream #520 bumped only environment.yml, no code dep)
-    - eigen >=3,<4
-    - nlohmann_json =3.11.2
-    - proj >=9.7,<9.8   # match isis_dev 9.7.1 (unpinned pulled 9.8 -> run_export conflict)
+    - ale =2.0.0=ngt3.8.0_*
+    - csm 3.0.3.3
+    - eigen 3.4.0
+    - nlohmann_json 3.11.2
+    - proj 9.7.1
     - sqlite  # [linux]
   run:
-    - ale =1.2.0=cassis*
-    - csm >=3.0.3,<3.0.4
-    - proj >=9.7,<9.8
-    # no_spdlog fork: spdlog fully removed, no run dep needed
+    - ale =2.0.0=ngt3.8.0_*
+    - csm 3.0.3.3
+    - proj 9.7.1
     - sqlite  # [linux]
 
 test:

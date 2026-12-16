@@ -16,7 +16,7 @@ source:
     - patches/junocam_distortion_pr547.patch
 
 build:
-  number: 0
+  number: 1
   string: ngt3.8.0_{{ target_platform | replace("-", "_") }}_{{ PKG_BUILDNUM }}
   skip: true  # [win]
 
@@ -32,12 +32,12 @@ requirements:
     - eigen 3.4.0
     - nlohmann_json 3.11.2
     - proj 9.7.1
-    - sqlite  # [linux]
+    - sqlite 3.54.*  # [linux]
   run:
     - ale =2.0.0=ngt3.8.0_*
     - csm 3.0.3.3
     - proj 9.7.1
-    - sqlite  # [linux]
+    - sqlite 3.54.*  # [linux]
 
 test:
   commands:
